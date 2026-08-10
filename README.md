@@ -6,7 +6,7 @@
 
 ---
 <p align="center">
-  <img src="docs/images/project-image.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+  <img src="Screenshot 2026-08-11 013522.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
 </p>
 
 ## 💡 Concept
