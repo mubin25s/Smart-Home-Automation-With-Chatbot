@@ -1,173 +1,431 @@
-# An MCP-based Chatbot
+# 🤖 AI-Powered Smart Home & Garden Automation Robot
 
-(English | [中文](README_zh.md) | [日本語](README_ja.md))
+<p align="center">
+  A voice-controlled smart home and garden automation system built on an <b>ESP32-S3 + ESP8266 two-tier architecture</b>, powered by the open-source <b>Xiaozhi ESP32</b> AI voice assistant and the <b>Model Context Protocol (MCP)</b>.
+</p>
 
-## Introduction
+---
+<p align="center">
+  <img src="docs/images/project-image.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+</p>
 
-👉 [Human: Give AI a camera vs AI: Instantly finds out the owner hasn't washed hair for three days【bilibili】](https://www.bilibili.com/video/BV1bpjgzKEhd/)
+## 💡 Concept
 
-👉 [Handcraft your AI girlfriend, beginner's guide【bilibili】](https://www.bilibili.com/video/BV1XnmFYLEJN/)
+This project combines **Artificial Intelligence, Robotics, IoT, Voice Recognition, Environmental Monitoring, Home Automation, and Smart Irrigation** into a single practical platform.
 
-As a voice interaction entry, the XiaoZhi AI chatbot leverages the AI capabilities of large models like Qwen / DeepSeek, and achieves multi-terminal control via the MCP protocol.
+The system is split into two cooperating layers:
 
-<img src="docs/mcp-based-graph.jpg" alt="Control everything via MCP" width="320">
+- **ESP32-S3 (AI Layer)** — wake-word detection, speech recognition, cloud LLM reasoning, MCP tool calling, OLED status display, and voice-controlled lamps/pump.
+- **ESP8266 ESP-12E (Automation Layer)** — independent local controller for temperature, humidity, flame detection, gas detection, soil moisture, irrigation, exhaust fan, buzzer alarms, and LCD display.
 
-## Recent Updates
+The two boards talk to each other over **UART**. The core design principle is:
 
-- The mainline now targets ESP-IDF v6.0 or later, with v6.0.2 as the preferred stable SDK. The previous 157-variant baseline was validated on ESP-IDF v6.0.1; the current matrix contains 171 variants, of which 170 support IDF 6.0.x and the ESP32-S31 variant requires IDF 6.1 or later.
-- MQTT and BluFi cryptographic code has migrated to PSA Crypto. IDF 6 component splits and third-party dependency compatibility have also been addressed.
-- Audio pipeline concurrency, MQTT/UDP packet validation, and release-matrix selection have been hardened.
-- ESP-IDF v5.5 is retained only for documented legacy boards. ESP32-P4 Rev1 and Rev3 are both supported on IDF 6 with ESP-SR 2.4.7; see the [ESP-IDF 6.0 Migration Guide](docs/esp-idf-6-migration.md) for full compatibility and board-validation details.
+> **Cloud AI for intelligent interaction + Local automation for reliability and safety.**
 
-### Features Implemented
+Because the ESP8266 runs independently, flame detection, gas detection, irrigation, and alarm functions keep working even if Wi‑Fi or the AI service goes down.
 
-- Wi-Fi, wired Ethernet, USB RNDIS, and ML307/EC801E or NT26 Cat.1 4G networking; supported boards can switch between Wi-Fi and 4G
-- Offline voice wake-up with [ESP-SR](https://github.com/espressif/esp-sr), including customizable wake words
-- Two communication transports: [WebSocket](docs/websocket.md) and [MQTT + UDP](docs/mqtt-udp.md)
-- Opus audio streaming with conventional streaming ASR + LLM + TTS pipelines and Realtime end-to-end voice models; AEC-capable hardware supports realtime full-duplex interaction
-- Speaker recognition, identifies the current speaker [3D Speaker](https://github.com/modelscope/3D-Speaker)
-- OLED / LCD displays with emoji and rich expression support, plus camera vision input on supported boards
-- Battery display and power management
-- 38 interface languages, with localized voice prompts where available and English fallback
-- ESP32, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-S3, and ESP32-P4 chip platforms
-- Wi-Fi provisioning through hotspot or BluFi
-- Device-side MCP for device control (Speaker, LED, Servo, GPIO, etc.)
-- Cloud-side MCP to extend large model capabilities (smart home control, PC desktop operation, knowledge search, email, etc.)
-- Customizable wake words, fonts, emojis, and chat backgrounds with online web-based editing ([Custom Assets Generator](https://github.com/78/xiaozhi-assets-generator))
+```text
+                         ┌─────────────────────────────┐
+                         │            USER             │
+                         │        Voice Command        │
+                         └──────────────┬──────────────┘
+                                        │
+                                        ▼
+                         ┌─────────────────────────────┐
+                         │          ESP32-S3           │
+                         │                             │
+                         │  Wake Word Detection        │
+                         │  INMP441 Microphone         │
+                         │  Xiaozhi AI + Cloud LLM     │
+                         │  MCP Tool Calling           │
+                         │  MAX98357A Audio Output     │
+                         │  SSD1306 OLED Display       │
+                         │  Lamp Control               │
+                         └──────────────┬──────────────┘
+                                        │
+                                   UART TX / RX
+                                        │
+                                        ▼
+                         ┌─────────────────────────────┐
+                         │      ESP8266 (ESP-12E)      │
+                         │                             │
+                         │  DHT11 (Temp / Humidity)    │
+                         │  Flame Sensor               │
+                         │  MQ2 Gas Sensor             │
+                         │  Soil Moisture Sensor       │
+                         │  16x2 I2C LCD               │
+                         │  Water Pump Relay           │
+                         │  Exhaust Fan Relay          │
+                         │  Active Buzzer              │
+                         └─────────────────────────────┘
+```
 
-## Hardware
+---
 
-### Breadboard DIY Practice
+## 📖 Short Description
 
-See the Feishu document tutorial:
+Users can control the system with natural voice commands, for example:
 
-👉 ["XiaoZhi AI Chatbot Encyclopedia"](https://ccnphfhqs21z.feishu.cn/wiki/F5krwD16viZoF0kKkvDcrZNYnhb?from=from_copylink)
+```text
+Turn on lamp 1
+Turn off lamp 1
+Turn on lamp 2
+Turn off lamp 2
+Water the plant
+Stop the water pump
+What is the temperature?
+What is the humidity?
+What is the soil moisture?
+```
 
-Breadboard demo:
+The ESP32-S3 captures speech through an INMP441 microphone, sends it through the Xiaozhi AI pipeline (wake word → ASR → cloud LLM → MCP tool call), and executes the resulting action. Meanwhile the ESP8266 continuously runs its own local sensing-and-safety loop, independent of the cloud connection.
 
-![Breadboard Demo](docs/v1/wiring2.jpg)
+---
 
-### Supports 138 Board Directories and 171 Release Variants (Partial List)
+## 📸 Project Image
 
-- <a href="https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban" target="_blank" title="LiChuang ESP32-S3 Development Board">LiChuang ESP32-S3 Development Board</a>
-- <a href="https://github.com/espressif/esp-box" target="_blank" title="Espressif ESP32-S3-BOX-3">Espressif ESP32-S3-BOX-3</a>
-- <a href="https://docs.m5stack.com/zh_CN/core/CoreS3" target="_blank" title="M5Stack CoreS3">M5Stack CoreS3</a>
-- <a href="https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base" target="_blank" title="AtomS3R + Echo Base">M5Stack AtomS3R + Echo Base</a>
-- <a href="https://gf.bilibili.com/item/detail/1108782064" target="_blank" title="Magic Button 2.4">Magic Button 2.4</a>
-- <a href="https://www.waveshare.net/shop/ESP32-S3-Touch-AMOLED-1.8.htm" target="_blank" title="Waveshare ESP32-S3-Touch-AMOLED-1.8">Waveshare ESP32-S3-Touch-AMOLED-1.8</a>
-- <a href="https://github.com/Xinyuan-LilyGO/T-Circle-S3" target="_blank" title="LILYGO T-Circle-S3">LILYGO T-Circle-S3</a>
-- <a href="https://oshwhub.com/tenclass01/xmini_c3" target="_blank" title="XiaGe Mini C3">XiaGe Mini C3</a>
-- <a href="https://oshwhub.com/movecall/cuican-ai-pendant-lights-up-y" target="_blank" title="Movecall CuiCan ESP32S3">CuiCan AI Pendant</a>
-- <a href="https://github.com/WMnologo/xingzhi-ai" target="_blank" title="WMnologo-Xingzhi-1.54">WMnologo-Xingzhi-1.54TFT</a>
-- <a href="https://www.seeedstudio.com/SenseCAP-Watcher-W1-A-p-5979.html" target="_blank" title="SenseCAP Watcher">SenseCAP Watcher</a>
-- <a href="https://www.bilibili.com/video/BV1BHJtz6E2S/" target="_blank" title="ESP-HI Low Cost Robot Dog">ESP-HI Low Cost Robot Dog</a>
+<p align="center">
+  <img src="docs/images/project-image.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+</p>
 
-<div style="display: flex; justify-content: space-between;">
-  <a href="docs/v1/lichuang-s3.jpg" target="_blank" title="LiChuang ESP32-S3 Development Board">
-    <img src="docs/v1/lichuang-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/espbox3.jpg" target="_blank" title="Espressif ESP32-S3-BOX3">
-    <img src="docs/v1/espbox3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/m5cores3.jpg" target="_blank" title="M5Stack CoreS3">
-    <img src="docs/v1/m5cores3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/atoms3r.jpg" target="_blank" title="AtomS3R + Echo Base">
-    <img src="docs/v1/atoms3r.jpg" width="240" />
-  </a>
-  <a href="docs/v1/magiclick.jpg" target="_blank" title="Magic Button 2.4">
-    <img src="docs/v1/magiclick.jpg" width="240" />
-  </a>
-  <a href="docs/v1/waveshare.jpg" target="_blank" title="Waveshare ESP32-S3-Touch-AMOLED-1.8">
-    <img src="docs/v1/waveshare.jpg" width="240" />
-  </a>
-  <a href="docs/v1/lilygo-t-circle-s3.jpg" target="_blank" title="LILYGO T-Circle-S3">
-    <img src="docs/v1/lilygo-t-circle-s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/xmini-c3.jpg" target="_blank" title="XiaGe Mini C3">
-    <img src="docs/v1/xmini-c3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/movecall-cuican-esp32s3.jpg" target="_blank" title="CuiCan">
-    <img src="docs/v1/movecall-cuican-esp32s3.jpg" width="240" />
-  </a>
-  <a href="docs/v1/wmnologo_xingzhi_1.54.jpg" target="_blank" title="WMnologo-Xingzhi-1.54">
-    <img src="docs/v1/wmnologo_xingzhi_1.54.jpg" width="240" />
-  </a>
-  <a href="docs/v1/sensecap_watcher.jpg" target="_blank" title="SenseCAP Watcher">
-    <img src="docs/v1/sensecap_watcher.jpg" width="240" />
-  </a>
-  <a href="docs/v1/esp-hi.jpg" target="_blank" title="ESP-HI Low Cost Robot Dog">
-    <img src="docs/v1/esp-hi.jpg" width="240" />
-  </a>
-</div>
+<p align="center"><i>Working prototype: laser-cut smart-home enclosure, breadboard sensor circuit, ESP32-S3 and ESP8266 boards, relay modules, LCD, OLED, and irrigation tubing.</i></p>
 
-## Software
+> Place this image file in the repository at `docs/images/project-image.png` for it to render correctly.
 
-### Firmware Flashing
+---
 
-For beginners, it is recommended to use the firmware that can be flashed without setting up a development environment.
+## ⚙️ Main Features
 
-The firmware connects to the official [xiaozhi.me](https://xiaozhi.me) server by default. Personal users can register an account to use the Qwen real-time model for free.
+### 🧠 AI Voice Assistant
+- Natural-language voice control
+- Wake-word activation
+- Voice input via INMP441 microphone
+- Cloud-based speech recognition
+- LLM-based reasoning and intent understanding
+- Text-to-speech spoken responses
+- Built on the open-source **Xiaozhi ESP32** framework
+- **Model Context Protocol (MCP)** tool calling
+- Voice-controlled lamps and water pump
+- Voice-based sensor-status queries
 
-👉 [Beginner's Firmware Flashing Guide](https://ccnphfhqs21z.feishu.cn/wiki/Zpz4wXBtdimBrLk25WdcXzxcnNS)
+### 💡 Smart Home Automation
+- Two relay-controlled lamps
+- Voice ON/OFF control (`Turn on lamp 1`, `Turn off lamp 2`, etc.)
+- Spoken confirmation after each command
 
-### Development Environment
+### 🌱 Smart Garden Automation
+- Continuous soil-moisture monitoring
+- Automatic pump activation when soil is dry
+- Manual voice-controlled irrigation (`Water the plant`, `Stop the water pump`)
 
-- Cursor or VSCode
-- Install the ESP-IDF plugin. [ESP-IDF v6.0.2](https://github.com/espressif/esp-idf/releases/tag/v6.0.2) is preferred; use a stable v6.0 or later release. ESP-IDF v5.5.2 is retained only for legacy board compatibility
-- Linux is better than Windows for faster compilation and fewer driver issues
-- This project uses Google C++ code style, please ensure compliance when submitting code
+```text
+Soil Moisture Sensor
+        │
+        ▼
+   Is Soil Dry?
+     /       \
+   YES        NO
+    │          │
+    ▼          ▼
+ Pump ON    Pump OFF
+```
 
-### Developer Documentation
+### 🔥 Safety Automation (runs fully offline)
+- Flame detection → buzzer alarm
+- Combustible/smoke gas detection (MQ2) → buzzer + exhaust fan
+- Runs independently of Wi-Fi, cloud AI, and the ESP32-S3
 
-- [ESP-IDF 6.0 Migration Guide](docs/esp-idf-6-migration.md) - SDK compatibility, component changes, legacy hardware support, and board validation status
-- [Custom Board Guide](docs/custom-board.md) - Learn how to create custom boards for XiaoZhi AI
-- [MCP Protocol IoT Control Usage](docs/mcp-usage.md) - Learn how to control IoT devices via MCP protocol
-- [MCP Protocol Interaction Flow](docs/mcp-protocol.md) - Device-side MCP protocol implementation
-- [MQTT + UDP Hybrid Communication Protocol Document](docs/mqtt-udp.md)
-- [A detailed WebSocket communication protocol document](docs/websocket.md)
+```text
+Flame Detected ──► Buzzer ON
 
-## Large Model Configuration
+Gas Above Threshold ──┬──► Buzzer ON
+                       └──► Exhaust Fan ON
+```
 
-If you already have a XiaoZhi AI chatbot device and have connected to the official server, you can log in to the [xiaozhi.me](https://xiaozhi.me) console for configuration.
+### 🌡️ Environmental Monitoring
+| Sensor | Function |
+|---|---|
+| DHT11 | Temperature & humidity |
+| Flame Sensor | Flame detection |
+| MQ2 Gas Sensor | Combustible/smoke gas detection |
+| Soil Moisture Sensor | Soil moisture detection |
 
-👉 [Backend Operation Video Tutorial (Old Interface)](https://www.bilibili.com/video/BV1jUCUY2EKM/)
+### 🖥️ Dual Display System
+- **SSD1306 OLED** (ESP32-S3): assistant status, connection state, notifications
+- **16x2 I2C LCD** (ESP8266): temperature, humidity, soil moisture, sensor/automation status
 
-## Related Open Source Projects
+---
 
-For server deployment on personal computers, refer to the following open-source projects:
+## 🔩 Hardware Components
 
-- [xinnan-tech/xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) Python server
-- [joey-zhou/xiaozhi-esp32-server-java](https://github.com/joey-zhou/xiaozhi-esp32-server-java) Java server
-- [AnimeAIChat/xiaozhi-server-go](https://github.com/AnimeAIChat/xiaozhi-server-go) Golang server
-- [hackers365/xiaozhi-esp32-server-golang](https://github.com/hackers365/xiaozhi-esp32-server-golang) Golang server
+| Component | Function |
+|---|---|
+| ESP32-S3 Development Board | Main controller running the Xiaozhi AI voice assistant firmware (ESP-IDF) |
+| ESP8266 (ESP-12E) | Independent sensor and automation controller |
+| INMP441 I2S Microphone | Captures voice input for wake-word detection and speech recognition |
+| MAX98357A I2S Amplifier + Speaker | Converts the assistant's digital speech response into audible sound |
+| SSD1306 0.96" OLED Display | Shows assistant status, notifications, and connection state |
+| 2-Channel Relay Module (active-low) | Switches two household lamps on/off via voice command |
+| DHT11 Sensor | Measures ambient temperature and humidity |
+| Flame Sensor Module | Detects the presence of open flame for fire safety response |
+| MQ2 Gas Sensor | Detects combustible/smoke gases for safety response |
+| Soil Moisture Sensor | Measures soil moisture for automated irrigation |
+| Relay Module (active-low) — Pump | Drives the water pump for plant irrigation |
+| Relay Module (active-low) — Fan | Drives an exhaust fan when gas is detected |
+| Active Buzzer | Local audible alarm for flame/gas detection |
+| 16x2 I2C LCD Display | Displays live sensor readings on the ESP8266 side |
+| Li-ion Battery Pack + Buck Converter | Portable power supply regulated to the voltage required by both boards |
 
-Other client projects using the XiaoZhi communication protocol:
+---
 
-- [huangjunsen0406/py-xiaozhi](https://github.com/huangjunsen0406/py-xiaozhi) Python client
-- [TOM88812/xiaozhi-android-client](https://github.com/TOM88812/xiaozhi-android-client) Android client
-- [100askTeam/xiaozhi-linux](http://github.com/100askTeam/xiaozhi-linux) Linux client by 100ask
-- [78/xiaozhi-sf32](https://github.com/78/xiaozhi-sf32) Bluetooth chip firmware by Sichuan
-- [QuecPython/solution-xiaozhiAI](https://github.com/QuecPython/solution-xiaozhiAI) QuecPython firmware by Quectel
+## 🔗 Communication Between Controllers
 
-Custom Assets Tools:
+The ESP32-S3 and ESP8266 communicate over a hardware **UART** connection using a lightweight text protocol.
 
-- [78/xiaozhi-assets-generator](https://github.com/78/xiaozhi-assets-generator) Custom Assets Generator (Wake words, fonts, emojis, backgrounds)
+**ESP8266 → ESP32-S3** (periodic sensor status):
+```text
+temperature,humidity,flame,soil,pump,gas
+```
 
-## About the Project
+**ESP32-S3 → ESP8266** (commands):
+```text
+PUMP_ON
+PUMP_OFF
+```
 
-This is an open-source ESP32 project, released under the MIT license, allowing anyone to use it for free, including for commercial purposes.
+---
 
-We hope this project helps everyone understand AI hardware development and apply rapidly evolving large language models to real hardware devices.
+## 🧠 AI Architecture (Xiaozhi + MCP)
 
-If you have any ideas or suggestions, please feel free to raise Issues or join our [Discord](https://discord.gg/C759fGMBcZ) or QQ group: 1095994019
+```text
+User Voice
+    ↓
+Wake Word Detection
+    ↓
+INMP441 Microphone
+    ↓
+Audio Capture
+    ↓
+Cloud Speech Recognition
+    ↓
+LLM Processing
+    ↓
+MCP Tool Selection
+    ↓
+Device Control (ESP32-S3 GPIO / UART to ESP8266)
+    ↓
+Text-to-Speech Response
+```
 
-## Star History
+Custom MCP tools added for this project:
+- Second lamp control
+- Sensor-status retrieval
+- Remote water-pump control
 
-<a href="https://star-history.com/#78/xiaozhi-esp32&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=78/xiaozhi-esp32&type=Date" />
- </picture>
-</a>
+Example flow — *"Turn on lamp 1"*:
+```text
+User Voice → AI understands command → MCP Lamp Tool → ESP32-S3 GPIO → Relay ON → Lamp ON
+```
+
+---
+
+## 🛠️ Installation & Setup
+
+### Requirements
+**Hardware:** ESP32-S3, ESP8266 (ESP-12E), INMP441, MAX98357A + speaker, SSD1306 OLED, DHT11, MQ2, flame sensor, soil moisture sensor, relay modules, water pump, exhaust fan, active buzzer, 16x2 I2C LCD, Li-ion battery, buck converter.
+
+**Software:** Git, Visual Studio Code, ESP-IDF, ESP-IDF VS Code extension, Arduino IDE, ESP8266 board package.
+
+### 🤖 AI Installation (ESP32-S3 / Xiaozhi ESP32)
+
+**1. Install Git**
+```bash
+git --version
+```
+
+**2. Clone Xiaozhi ESP32**
+```bash
+git clone https://github.com/78/xiaozhi-esp32.git
+cd xiaozhi-esp32
+```
+
+**3. Install ESP-IDF**
+
+The current Xiaozhi ESP32 mainline targets **ESP-IDF v6.0 or later**, with **v6.0.2 as the preferred stable SDK**. (ESP-IDF v5.5.2 is retained only for legacy board compatibility.)
+
+Follow the official Espressif installation instructions, then verify:
+```bash
+idf.py --version
+```
+
+**4. Open the project in VS Code**
+Install the ESP-IDF extension and open the `xiaozhi-esp32` folder.
+
+**5. Configure the ESP32-S3**
+```bash
+idf.py menuconfig
+```
+Configure board selection, Wi-Fi, audio, microphone, speaker, OLED, and application settings.
+
+**6. Build the firmware**
+```bash
+idf.py build
+```
+
+**7. Flash the ESP32-S3**
+```bash
+# Windows
+idf.py -p COM3 flash
+
+# Linux
+idf.py -p /dev/ttyUSB0 flash
+```
+
+**8. Monitor serial output**
+```bash
+idf.py -p COM3 monitor
+```
+
+### 🔧 ESP8266 Installation (Arduino)
+
+1. Install Arduino IDE
+2. Install ESP8266 board support (Boards Manager)
+3. Select the ESP8266 (ESP-12E) board
+4. Install required sensor/LCD libraries (DHT, MQ2, LiquidCrystal_I2C, etc.)
+5. Connect the ESP8266 and select the correct COM port
+6. Open the ESP8266 firmware sketch
+7. Compile the firmware
+8. Upload the firmware
+9. Open Serial Monitor and verify sensor readings and UART communication
+
+### 🔌 Final Hardware Setup
+Connect the ESP32-S3 and ESP8266 UART lines and ensure **both boards share a common ground**.
+
+---
+
+## 🧪 Testing & Results
+
+| Test | Result |
+|---|---|
+| Voice lamp control | ✅ Passed |
+| Flame sensor trigger | ✅ Passed |
+| MQ2 gas detection | ✅ Passed |
+| Automatic irrigation | ✅ Passed |
+| Voice pump command | ✅ Passed |
+| UART communication | ✅ Passed |
+| Wi-Fi disconnection | ✅ Passed |
+| Sensor voice query | ✅ Passed |
+
+**Recorded results:**
+- Offline safety triggers (flame/gas) responded correctly in 100% of tested cases.
+- Short single-intent voice commands achieved over 90% recognition accuracy under normal household background noise.
+- Lamp activation occurred within approximately 1.5 seconds after the end of speech.
+- Sensor voice queries occasionally experienced a 1–2 second cloud round-trip delay.
+
+---
+
+## 🐛 Development Challenges
+
+- **OLED initialization** — initially failed due to an incorrect I2C pin assumption; resolved after checking the board's actual pin configuration.
+- **Watchdog crash** — occurred when Wi-Fi disconnection coincided with an OLED update; traced to CPU contention between the wake-word engine and display task, mitigated by increasing the network-event task stack size.
+- **Active-low relays** — relay modules were active-low, so firmware logic was inverted to switch them correctly.
+- **ESP8266 GPIO planning** — GPIO0/GPIO2 reserved for the MQ2 sensor and fan relay; flash-connected GPIO9/GPIO10 avoided for the LCD.
+
+---
+
+## ⚠️ Limitations
+
+- Wake-word is currently limited to a single built-in phrase.
+- Conversational/sensor voice queries require cloud connectivity.
+- Voice interaction is unavailable when the internet is down (local safety and irrigation continue to work).
+- Soil moisture and gas detection use fixed thresholds.
+- Compound or ambiguous voice commands may occasionally be misinterpreted.
+- Continuous ESP32-S3 audio + Wi-Fi operation consumes significant power.
+
+---
+
+## 🚀 Future Improvements
+
+- Custom wake words and offline command fallback
+- Adaptive soil-moisture and gas-sensor calibration
+- Lower-power ESP32-S3 listening mode and improved battery management
+- Custom PCB and improved enclosure
+- Mobile app / web dashboard for remote monitoring
+- More MCP tools and additional smart-home appliances
+- Intelligent irrigation scheduling and advanced sensor analytics
+- Improved cloud/offline failover
+
+---
+
+## 👥 Contributors — Group 03
+
+| Contributor | GitHub |
+|---|---|
+| K. M. Fathum Mubin Sachcha | [@mubin25s](https://github.com/mubin25s) |
+| Zannatul Farzana Maria | [@maRia-1506A](https://github.com/maRia-1506A) |
+| Tasnim Binta Monir | [@ahona25](https://github.com/ahona25) |
+| Shah MD. Saifullah Ibnul Tanvir | [@tanvirbhai-Pro](https://github.com/tanvirbhai-Pro) |
+| MD. Al-Amin | [@Alamin4321ak](https://github.com/Alamin4321ak) |
+
+---
+
+## 🎓 Course Information
+
+| Field | Details |
+|---|---|
+| Course | Introduction to Robotics |
+| Course Code | SE 532 |
+| Semester | Summer 2026 |
+| Section | 42 |
+| Group | 03 |
+| Course Teacher | Suprove Chandra Sarkar (Lecturer) |
+| Submission Date | 09 August 2026 |
+
+---
+
+## 💻 Technology Stack
+
+**AI & Embedded:** ESP32-S3 · ESP8266 (ESP-12E) · Xiaozhi ESP32 · ESP-IDF · Arduino Framework · Model Context Protocol · Cloud LLM
+
+**Communication:** Wi-Fi · UART · I2S · I2C
+
+**Sensors:** DHT11 · MQ2 · Flame Sensor · Soil Moisture Sensor
+
+**Actuators:** Relay Modules · Water Pump · Exhaust Fan · Active Buzzer · Speaker
+
+**Displays:** SSD1306 OLED · 16x2 I2C LCD
+
+---
+
+## 📚 References
+
+- Xiaozhi ESP32 — https://github.com/78/xiaozhi-esp32
+- Xiaozhi MCP Protocol Documentation — https://github.com/78/xiaozhi-esp32/blob/main/docs/mcp-protocol.md
+- Espressif ESP-IDF — https://github.com/espressif/esp-idf
+- ESP-IDF Documentation — https://docs.espressif.com/projects/esp-idf/
+- ESP32-S3 Documentation — https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/
+- ESP8266 Documentation — https://docs.espressif.com/projects/esp8266/
+- Arduino — https://www.arduino.cc/
+- DHT11 Temperature & Humidity Sensor Documentation
+- MQ2 Gas Sensor Documentation
+- Flame Sensor Module Documentation
+- Soil Moisture Sensor Documentation
+- Arduino Core for ESP8266 Documentation
+
+---
+
+## 📝 Conclusion
+
+The **AI-Powered Smart Home & Garden Automation Robot** demonstrates a practical integration of Artificial Intelligence, Robotics, IoT, embedded systems, voice recognition, environmental monitoring, home automation, and smart irrigation into one working platform.
+
+The ESP32-S3 provides intelligent, natural-language interaction through Xiaozhi AI and MCP, while the ESP8266 independently manages environmental sensing, irrigation, and safety-critical responses. The key architectural strength is the separation between cloud-based intelligence and local automation — the system can lose internet connectivity and continue detecting flame and gas hazards, running the buzzer and exhaust fan, and managing irrigation locally.
+
+Overall, the project shows how low-cost microcontrollers can be combined with modern AI technologies to build a practical, extensible smart-home and garden automation system.
+
+---
+
+<p align="center"><b>Built with AI • Robotics • IoT • Embedded Systems • Automation</b></p>
+
+## 📜 License
+
+The underlying Xiaozhi ESP32 project is released under the MIT License. Please check the upstream license and any license included in this repository before redistributing modified firmware or project components.
