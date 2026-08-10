@@ -5,9 +5,15 @@
 </p>
 
 ---
+
+## 📸 Project Image
+
 <p align="center">
   <img src="Screenshot 2026-08-11 013522.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
 </p>
+
+<p align="center"><i>Working prototype: laser-cut smart-home enclosure, breadboard sensor circuit, ESP32-S3 and ESP8266 boards, relay modules, LCD, OLED, and irrigation tubing.</i></p>
+
 
 ## 💡 Concept
 
@@ -81,16 +87,11 @@ What is the soil moisture?
 The ESP32-S3 captures speech through an INMP441 microphone, sends it through the Xiaozhi AI pipeline (wake word → ASR → cloud LLM → MCP tool call), and executes the resulting action. Meanwhile the ESP8266 continuously runs its own local sensing-and-safety loop, independent of the cloud connection.
 
 ---
-
-## 📸 Project Image
+## Core Structure 
 
 <p align="center">
   <img src="Screenshot 2026-08-11 021827.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
 </p>
-
-<p align="center"><i>Working prototype: laser-cut smart-home enclosure, breadboard sensor circuit, ESP32-S3 and ESP8266 boards, relay modules, LCD, OLED, and irrigation tubing.</i></p>
-
-> Place this image file in the repository at `docs/images/project-image.png` for it to render correctly.
 
 ---
 
