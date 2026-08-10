@@ -85,7 +85,7 @@ The ESP32-S3 captures speech through an INMP441 microphone, sends it through the
 ## 📸 Project Image
 
 <p align="center">
-  <img src="docs/images/project-image.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+  <img src="Screenshot 2026-08-11 021827.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
 </p>
 
 <p align="center"><i>Working prototype: laser-cut smart-home enclosure, breadboard sensor circuit, ESP32-S3 and ESP8266 boards, relay modules, LCD, OLED, and irrigation tubing.</i></p>
