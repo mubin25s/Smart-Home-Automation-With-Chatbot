@@ -2,7 +2,7 @@
 
 <p align="center">
   A voice-controlled smart home and garden automation system built on an <b>ESP32-S3 + ESP8266 two-tier architecture</b>, powered by the open-source <b>Xiaozhi ESP32</b> AI voice assistant and the <b>Model Context Protocol (MCP)</b>.
-</p>
+</p> 
 
 ---
 
