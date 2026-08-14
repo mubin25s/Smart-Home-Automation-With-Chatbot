@@ -358,7 +358,7 @@ Connect the ESP32-S3 and ESP8266 UART lines and ensure **both boards share a com
 
 ---
 
-## 👥 Contributors — Group 03
+## 👥 Contributors
 
 | Contributor | GitHub |
 |---|---|
