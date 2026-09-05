@@ -2,14 +2,20 @@
 
 <p align="center">
   A voice-controlled smart home and garden automation system built on an <b>ESP32-S3 + ESP8266 two-tier architecture</b>, powered by the open-source <b>Xiaozhi ESP32</b> AI voice assistant and the <b>Model Context Protocol (MCP)</b>.
-</p> 
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="docs/README_zh.md">中文</a> ·
+  <a href="docs/README_ja.md">日本語</a>
+</p>
 
 ---
 
 ## 📸 Project Image
 
 <p align="center">
-  <img src="Screenshot 2026-08-11 013522.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+  <img src="images/hardware-prototype.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
 </p>
 
 <p align="center"><i>Working prototype: laser-cut smart-home enclosure, breadboard sensor circuit, ESP32-S3 and ESP8266 boards, relay modules, LCD, OLED, and irrigation tubing.</i></p>
@@ -87,10 +93,28 @@ What is the soil moisture?
 The ESP32-S3 captures speech through an INMP441 microphone, sends it through the Xiaozhi AI pipeline (wake word → ASR → cloud LLM → MCP tool call), and executes the resulting action. Meanwhile the ESP8266 continuously runs its own local sensing-and-safety loop, independent of the cloud connection.
 
 ---
+
+## 📁 Repository layout
+
+```text
+.
+├── README.md                          project overview (this file)
+├── LICENSE
+├── AGENTS.md                          Xiaozhi / ESP-IDF contributor notes
+├── CMakeLists.txt                     ESP-IDF project entry (must stay at root)
+├── sdkconfig*                         ESP-IDF board defaults (must stay at root)
+├── docs/                              extra language READMEs
+├── images/                            prototype photos and diagrams
+└── firmware/
+    ├── esp32-s3-ai/                   Xiaozhi + MCP AI-layer setup codes
+    └── esp8266-sensor-hub/            Arduino sensor / safety / irrigation sketch
+```
+
+---
 ## Core Structure 
 
 <p align="center">
-  <img src="Screenshot 2026-08-11 021827.png" alt="AI Powered Smart Home and Garden Automation Robot - hardware prototype" width="750">
+  <img src="images/core-structure.png" alt="AI Powered Smart Home and Garden Automation Robot - core structure" width="750">
 </p>
 
 ---
@@ -294,7 +318,7 @@ idf.py -p COM3 monitor
 3. Select the ESP8266 (ESP-12E) board
 4. Install required sensor/LCD libraries (DHT, MQ2, LiquidCrystal_I2C, etc.)
 5. Connect the ESP8266 and select the correct COM port
-6. Open the ESP8266 firmware sketch
+6. Open `firmware/esp8266-sensor-hub/sensors.ino`
 7. Compile the firmware
 8. Upload the firmware
 9. Open Serial Monitor and verify sensor readings and UART communication
